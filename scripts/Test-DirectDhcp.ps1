@@ -1,4 +1,4 @@
-param([switch]$KeepOpen)
+param([switch]$KeepOpen, [string]$AdapterName)
 $ErrorActionPreference = 'Stop'
 Start-Transcript -Path (Join-Path $PSScriptRoot 'dhcp-test.log') -Force
 $rule = 'JetKVM-DHCP-' + [guid]::NewGuid()
@@ -6,7 +6,10 @@ $stopFile = Join-Path ([IO.Path]::GetTempPath()) ($rule + '.stop')
 $changed = $false
 $job = $null
 try {
-    $nic = @(Get-NetAdapter | Where-Object InterfaceDescription -like 'NX USB2.0 Fast Ethernet*')
+    $nic = @(Get-NetAdapter | Where-Object {
+        if ($AdapterName) { $_.Name -eq $AdapterName }
+        else { $_.InterfaceDescription -like 'NX USB2.0 Fast Ethernet*' }
+    })
     if ($nic.Count -ne 1 -or $nic[0].Status -ne 'Up') { throw 'JetKVM adapter unavailable' }
     $idx = $nic[0].ifIndex
     if ((Get-NetIPInterface -InterfaceIndex $idx -AddressFamily IPv4).Dhcp -ne 'Enabled') { throw 'Expected DHCP on the adapter' }
@@ -29,7 +32,7 @@ try {
         if ($job.State -ne 'Running') { throw "DHCP worker $($job.State)" }
         if ($KeepOpen -and [Console]::KeyAvailable -and [Console]::ReadKey($true).Key -eq 'Q') { break }
         if (!$verified) {
-            $page = & curl.exe --silent --noproxy '*' --max-time 1 'http://192.168.247.2/'
+            $page = & curl.exe --compressed --silent --noproxy '*' --max-time 1 'http://192.168.247.2/'
             if (($page -join ' ') -match 'JetKVM') {
                 Write-Output 'JetKVM HTTP verified'
                 $verified = $true
