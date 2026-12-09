@@ -3,17 +3,24 @@ using System.Net;
 using System.Net.Sockets;
 
 public static class DirectDhcp {
-    public static void Run(int index, string stopFile) {
+    public static void Run(int index, string stopFile, int parentPid) {
         byte[] server = {192,168,247,1}, lease = {192,168,247,2};
         var destination = new IPEndPoint(IPAddress.Parse("192.168.247.255"), 68);
+        using (var parent = System.Diagnostics.Process.GetProcessById(parentPid))
         using (var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp)) {
             socket.ExclusiveAddressUse = true;
             socket.EnableBroadcast = true;
             socket.ReceiveTimeout = 1000;
             socket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.PacketInformation, true);
             socket.Bind(new IPEndPoint(IPAddress.Any, 67));
+            System.IO.File.WriteAllText(stopFile + ".ready", "");
+            while (!System.IO.File.Exists(stopFile + ".serve"))
+            {
+                if (parent.HasExited || System.IO.File.Exists(stopFile)) return;
+                System.Threading.Thread.Sleep(100);
+            }
             var request = new byte[1500];
-            while (!System.IO.File.Exists(stopFile)) {
+            while (!parent.HasExited && !System.IO.File.Exists(stopFile)) {
                 EndPoint peer = new IPEndPoint(IPAddress.Any, 0);
                 SocketFlags flags = SocketFlags.None;
                 IPPacketInformation packet;
@@ -52,6 +59,8 @@ public static class DirectDhcp {
                 byte[] options = {53,1,response,54,4,192,168,247,1,1,4,255,255,255,0,51,4,0,0,0,120,255};
                 options.CopyTo(reply, 240);
                 socket.SendTo(reply, destination);
+                if (response == 5)
+                    System.IO.File.WriteAllText(stopFile + ".ack", BitConverter.ToString(request, 28, 6));
                 Console.WriteLine("{0} 192.168.247.2 {1}", response == 2 ? "OFFER" : response == 5 ? "ACK" : "NAK", BitConverter.ToString(request,28,6));
             }
         }

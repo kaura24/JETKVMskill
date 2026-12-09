@@ -1,12 +1,16 @@
 ---
 name: jetkvm-local-access
-description: Set up and verify direct Ethernet access to a JetKVM from a Windows PC using a local DHCP lease. Use when the user wants JetKVM's management page or HDMI video over a direct cable without sharing the PC's internet connection.
+description: Set up and verify direct Ethernet access to a JetKVM from a Windows PC using a local DHCP lease. Use for the JetKVM management page or HDMI video over a dedicated cable without sharing the PC's internet connection.
 ---
 
-Identify the dedicated Ethernet adapter connected only to JetKVM. Confirm it is up, and confirm the host's internet uses a separate interface. Do not enable Internet Connection Sharing, routing, or a default gateway on the dedicated link.
+Identify the Ethernet adapter connected only to the JetKVM. Confirm that the link is up, the PC uses a separate interface for internet access, and the dedicated adapter has no default gateway. Leave Internet Connection Sharing and routing disabled for this link.
 
-The bundled Windows helper targets an NX USB Ethernet adapter by default. For another Windows laptop, use Get-NetAdapter to identify the dedicated port and pass its exact Name in -AdapterName. Check the test subnet before running. Confirm the subnet is free and that the adapter currently uses automatic IPv4. The helper configures 192.168.247.1/24 on the host and offers 192.168.247.2 to the directly connected client. It installs a temporary DHCP firewall rule for that adapter and filters incoming DHCP by interface. Use only with a dedicated one-device cable.
+Use `JetKVM-Connect.exe` for the default NX USB2.0 Fast Ethernet adapter. Build it with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Launcher.ps1` from the repository root. The build uses the Windows .NET Framework compiler and embeds the DHCP helper and its C# source in the EXE.
 
-Run scripts/Test-DirectDhcp.ps1 -KeepOpen in a visible elevated Windows PowerShell console. It briefly restarts the dedicated Ethernet port to prompt a new DHCP request. Leave the console open during use. Press Q in the console for normal shutdown and restoration of the original DHCP configuration. If the process is terminated abruptly, inspect the dedicated adapter and the temporary JetKVM firewall rule before retrying; Windows settings may need manual cleanup.
+For a different dedicated adapter, get its exact name with `Get-NetAdapter`. In an elevated Windows PowerShell console run `& .\scripts\Test-DirectDhcp.ps1 -KeepOpen -AdapterName 'Ethernet 2'`, replacing `Ethernet 2` with the actual name.
 
-Verify the lease or neighbor entry and fetch the JetKVM page locally with curl.exe --compressed --noproxy '*' --max-time 5 http://192.168.247.2/. Confirm the JetKVM title. An HTTP response verifies page access, while a browser check is needed to verify HDMI video. Verify keyboard or mouse input with an observed on-screen change before claiming remote input works. Session takeover interrupts the existing controller.
+The helper uses `192.168.247.1/24` on the PC and leases `192.168.247.2` to the JetKVM. It checks for an existing listener on UDP 67 before changing the adapter and verifies that the worker has bound the port. It temporarily allows DHCP on the dedicated adapter and restarts the link to prompt a request.
+
+Keep the console open while using the JetKVM. Press `Q` to stop the DHCP worker and restore any IPv4 settings changed by the helper. The EXE rejects duplicate launches. If UDP 67 is already in use, identify its owner with `Get-NetUDPEndpoint -LocalPort 67` and close the previous JetKVM window if it owns the port. If the USB adapter is removed during cleanup, reconnect the original adapter and check that its IPv4 configuration matches the settings from before the run.
+
+The helper reports success after sending a DHCP ACK and seeing a JetKVM title at `http://192.168.247.2/`. For an independent check, run `curl.exe --compressed --noproxy '*' --max-time 5 http://192.168.247.2/`. Verify HDMI video in the browser and confirm keyboard or mouse input with an observed on-screen change. Taking over a session interrupts the existing controller.
