@@ -32,3 +32,7 @@ const result = await search({number, screen, mode, route:'query', button, rect})
 - 판독기는 새 원본 프레임의 `frame`, `screen`, `mode`, `clear`, `field:'search'`, `focused`, `text`, `selectedAll`, `enabled`를 제공한다. 클릭 직전에는 `label`과 포인터의 `hit`도 확인한다. 행 경로라면 `row:{code,title,rect,unique,highlighted}`를 준다. 동일 프레임이나 사람 제어 중이면 중단한다. 좌표 정렬과 버튼 누름 사이 검증은 400ms 이내에 끝나야 한다.
 - 결과는 `frame`, `busy`, `linked`, `outcome`, `resultCode`, `active`, `title`로 판독한다. `linked`는 이번 요청과 연결된 새 응답에서만 참이다. 응답 지연 시 재클릭하지 않는다. `unverified`는 우선 재관찰한다. 등록·저장·변경은 검색 범위가 아니다. 사람이 사용하는 중이라는 거절이 오면 같은 전송을 반복하거나 웹 입력으로 전환하지 않는다. 5초 이상 뒤 **무클릭 위치 확인**부터 다시 시작한다.
 - `node scripts/test-fast.cjs`는 합성 화면 판독과 가짜 전송기로 실행한다. 새 앱에서의 실제 테스트는 조회 없이 `align`을 먼저 실행하고, 승인된 한 건만 조회한다. 정렬·타이핑·앱 대기·결과 검증을 따로 측정한다. 정렬 시간만 전체 검색 시간으로 말하지 않는다.
+
+## 세션 재사용
+
+`const run = require('./scripts/runner.cjs')(host)`로 같은 연결에서 한 번만 만든다. host는 fast-search.cjs와 같은 어댑터다. `await run('align',{rect})`는 클릭하지 않는다. `await run('query',request)`는 매번 새 단일 조회를 만들며 입력과 클릭은 기존 검증 절차를 따른다. 동시에 들어오는 요청은 거부한다. 대기 중 `await run('stop')`은 이 실행기의 재사용만 막는다. 연결 종료는 호스트가 담당한다.
