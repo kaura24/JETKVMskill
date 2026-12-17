@@ -21,3 +21,7 @@ node scripts/verify.mjs --test
 node scripts/test-fast.cjs
 node scripts/test-runner.cjs
 ```
+
+## WorkB 메시지와 쪽지
+
+같은 `$jetkvm` 스킬 안에서 [개인 채팅, 쪽지, 채팅 성공 후 쪽지](references/workb.md)를 지원합니다. 실행기는 로컬 MCP 연결, HDMI 판독 및 좌표 어댑터가 필요합니다. 실제 발송 없이 `node scripts/test-workb-fast.cjs`로 검사할 수 있습니다.
