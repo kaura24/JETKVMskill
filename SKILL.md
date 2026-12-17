@@ -1,9 +1,11 @@
 ---
 name: "jetkvm"
-description: "JetKVM Mini 연결, Windows 직결 DHCP, Mac 인터넷 공유, Codex MCP 등록과 재연결, HDMI 확인, USB HID 키보드·마우스 조작, 듀얼 모니터 포인터 정렬 및 검색 결과 검증에 사용한다."
+description: "JetKVM Mini 연결, Windows 직결 DHCP, Mac 인터넷 공유, Codex MCP 등록과 재연결, HDMI 확인, USB HID 키보드·마우스 조작, 듀얼 모니터 포인터 정렬 및 검색 결과 검증, WorkB 직원 검색·채팅 메시지·쪽지 발송에 사용한다."
 ---
 
 # JetKVM 연결 → MCP 등록 → 단말 조작
+
+WorkB 요청은 [채팅·쪽지 절차](references/workb.md)를 적용한다. 시작과 재개 시 HDMI 영상에서 원격 포인터부터 찾고, MCP로만 조작한다. 전송 종류를 명시하고 미확인 발송은 반복하지 않는다.
 
 이미 작동하는 단계는 상태만 확인하고 건너뛴다. 각 단계에서 확인된 사실과 미확인 상태를 나눠 보고한다.
 
